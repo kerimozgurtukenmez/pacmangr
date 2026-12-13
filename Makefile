@@ -4,7 +4,7 @@ APPLICATIONDIR := $(DESTDIR)$(PREFIX)/share/applications
 ICONDIR := $(DESTDIR)$(PREFIX)/share/icons/hicolor/512x512/apps
 APP_ID := io.github.hei.pacmangr
 
-.PHONY: install uninstall check
+.PHONY: install install-cli uninstall check
 
 install:
 	install -Dm755 pacmangr "$(BINDIR)/pacmangr"
@@ -16,6 +16,13 @@ install:
 	install -Dm644 $(APP_ID).desktop "$(APPLICATIONDIR)/$(APP_ID).desktop"
 	install -Dm644 assets/$(APP_ID).png "$(ICONDIR)/$(APP_ID).png"
 	install -Dm644 assets/pacmangr-exit.png "$(DESTDIR)$(PREFIX)/share/pacmangr/assets/pacmangr-exit.png"
+
+# Headless CLI + TUI only (no GTK app / desktop entry): for front ends such as the Cindy-Dots
+# shell that read `pacmangr --json` and need just Python's standard library.
+install-cli:
+	install -Dm755 pacmangr "$(BINDIR)/pacmangr"
+	install -d "$(BINDIR)/pacmangr_core"
+	install -m644 pacmangr_core/*.py "$(BINDIR)/pacmangr_core/"
 
 uninstall:
 	rm -f "$(BINDIR)/pacmangr"
