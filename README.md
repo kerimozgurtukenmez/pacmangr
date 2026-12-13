@@ -1,5 +1,11 @@
 # pacmangr
 
+> **Cindy-Dots fork.** Upstream: [HeiDumb/pacmangr](https://github.com/HeiDumb/pacmangr) (MIT).
+> This fork adds machine-readable output for front ends: `--json` on `find`, `installed`,
+> `info`, `managers`, and the new read-only `updates` and `orphans` commands. The read-only
+> system queries moved from the GTK app into `pacmangr_core/system.py` so the CLI can use them
+> without GTK. `self-update` follows this fork. The Cindy-Dots Quickshell shell is the GUI.
+
 ![Pacmangr](assets/showcase.gif)
 
 **One package-management front end for the package managers already on your

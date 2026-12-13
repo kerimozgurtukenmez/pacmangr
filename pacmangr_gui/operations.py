@@ -483,62 +483,11 @@ def run_single_auth_update(
 # ---------------------------------------------------------------------------
 # Orphans and update counts
 # ---------------------------------------------------------------------------
-def collect_installed_metadata(
-    pacman: str | None = None,
-) -> tuple[set[str], set[str], set[str]]:
-    """Return (explicit, dependencies, orphans) name sets from pacman."""
-    explicit: set[str] = set()
-    deps: set[str] = set()
-    orphans: set[str] = set()
-    pacman = pacman or shutil.which("pacman")
-    if not pacman:
-        return explicit, deps, orphans
-    queries = (
-        (["-Qeq"], explicit),
-        (["-Qdq"], deps),
-        (["-Qtdq"], orphans),
-    )
-    for args, target in queries:
-        try:
-            output = subprocess.check_output(
-                [pacman, *args],
-                text=True,
-                timeout=25,
-                stderr=subprocess.DEVNULL,
-            )
-        except (OSError, subprocess.SubprocessError):
-            continue
-        target.update(line.strip() for line in output.splitlines() if line.strip())
-    return explicit, deps, orphans
-
-
-def orphan_remove_command(orphans, tools) -> list[str]:
-    """One pacman command, so orphan cleanup needs only one authentication."""
-    names = sorted(set(orphans))
-    pacman = (
-        getattr(tools, "pacman", None) or shutil.which("pacman") or "/usr/bin/pacman"
-    )
-    privilege = getattr(tools, "sudo", None) or "/usr/bin/sudo"
-    return [privilege, pacman, "-Rns", *names]
-
-
-def available_update_lines(timeout: float = 25) -> list[str]:
-    """Read pending Arch updates without synchronising or changing package state."""
-    binary = shutil.which("checkupdates")
-    pacman = shutil.which("pacman")
-    command = [binary] if binary else ([pacman, "-Qu"] if pacman else [])
-    if not command:
-        return []
-    try:
-        output = subprocess.check_output(
-            command,
-            text=True,
-            timeout=timeout,
-            stderr=subprocess.DEVNULL,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return []
-    return [line.strip() for line in output.splitlines() if line.strip()]
+# Read-only system queries now live in the core (pacmangr_core/system.py) so the
+# headless CLI can use them without GTK; re-exported here for existing callers.
+collect_installed_metadata = CORE.collect_installed_metadata
+orphan_remove_command = CORE.orphan_remove_command
+available_update_lines = CORE.available_update_lines
 
 
 # ----------------------------------------------------------------------

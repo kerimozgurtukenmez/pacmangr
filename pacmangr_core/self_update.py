@@ -21,7 +21,8 @@ from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path, PurePosixPath
 
-OWNER = "HeiDumb"
+# Cindy-Dots fork: self-update follows the fork (it adds the --json CLI the shell uses)
+OWNER = "kerimozgurtukenmez"
 REPOSITORY = "pacmangr"
 BRANCH = "main"
 API_ROOT = f"https://api.github.com/repos/{OWNER}/{REPOSITORY}"

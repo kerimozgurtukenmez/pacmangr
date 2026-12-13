@@ -31,13 +31,36 @@ from .backends import (
 from .cache import PackageCache
 from .commands import noninteractive_command, system_update_commands
 from .models import PackageItem, Tools
+from .system import available_updates, collect_installed_metadata
 from .tui import headless_ui
 from .tui import main as tui_main
 from .utils import run_capture
 from .versions import format_versions, package_versions
 
 
-def print_packages(items: list[PackageItem]) -> None:
+def package_json(item: PackageItem) -> dict:
+    """The fields a front end needs, with stable names (``--json`` output)."""
+    return {
+        "source": item.source,
+        "manager": item.manager,
+        "name": item.name,
+        "id": item.package_id,
+        "version": item.version,
+        "description": item.description,
+        "repo": item.repo,
+        "installed": item.installed,
+        "url": item.project_url,
+    }
+
+
+def print_json(value) -> None:
+    print(json.dumps(value, ensure_ascii=False))
+
+
+def print_packages(items: list[PackageItem], as_json: bool = False) -> None:
+    if as_json:
+        print_json([package_json(item) for item in items])
+        return
     for item in items:
         state = "installed" if item.installed else "available"
         fields = (
@@ -469,6 +492,8 @@ def usage() -> str:
             "  remove <pkg>         remove a package (--source NAME, -y, --dry-run)",
             "  update [source]       update all or one package source (-y, --dry-run)",
             "  installed [filter]   print installed packages",
+            "  updates              print pending updates (repos, AUR helper, Flatpak; read-only)",
+            "  orphans              print orphaned dependencies",
             "  info <package>       print native package information",
             "  versions <package>   print available package versions",
             "  managers             print detected package managers",
@@ -476,6 +501,7 @@ def usage() -> str:
             "  doctor               check manager and cache availability",
             "  self-update          update Pacmangr from the official GitHub repo",
             "  --version            print the version",
+            "  --json               JSON output for find, installed, info, updates, orphans, managers",
             "",
             "Run without a command to open the TUI.",
         )
@@ -485,6 +511,10 @@ def usage() -> str:
 def run_cli(argv: list[str] | None = None) -> None:
     """Dispatch headless commands, falling back to the curses interface."""
     argv = sys.argv if argv is None else argv
+    # --json: machine-readable output for the read-only commands (front ends)
+    as_json = "--json" in argv[2:]
+    if as_json:
+        argv = [arg for index, arg in enumerate(argv) if index < 2 or arg != "--json"]
     try:
         if len(argv) > 1:
             if argv[1] == "_git-fetch":
@@ -512,14 +542,36 @@ def run_cli(argv: list[str] | None = None) -> None:
                 raise SystemExit(run_self_update())
             if argv[1] in {"--list-managers", "managers"}:
                 tools = Tools.detect()
-                print(tools.enabled_labels())
+                labels = tools.enabled_labels()
+                if as_json:
+                    print_json([] if labels == "none" else labels.split(", "))
+                else:
+                    print(labels)
+                raise SystemExit(0)
+            if argv[1] == "updates":
+                updates = available_updates(Tools.detect())
+                if as_json:
+                    print_json(updates)
+                else:
+                    for update in updates:
+                        print(
+                            f"{update['source']}\t{update['name']}\t{update['current'] or '-'} -> {update['new'] or '-'}"
+                        )
+                raise SystemExit(0)
+            if argv[1] == "orphans":
+                _explicit, _deps, orphans = collect_installed_metadata()
+                names = sorted(orphans)
+                if as_json:
+                    print_json(names)
+                else:
+                    print("\n".join(names))
                 raise SystemExit(0)
             if argv[1] == "find":
                 if len(argv) < 3:
                     print("usage: pacmangr find <query>", file=sys.stderr)
                     raise SystemExit(2)
                 app = headless_ui()
-                print_packages(app.search_packages(" ".join(argv[2:]), "all"))
+                print_packages(app.search_packages(" ".join(argv[2:]), "all"), as_json)
                 raise SystemExit(0)
             if argv[1] in {"install", "remove"}:
                 action = argv[1]
@@ -597,7 +649,7 @@ def run_cli(argv: list[str] | None = None) -> None:
                         if needle in item.name.lower()
                         or needle in item.package_id.lower()
                     ]
-                print_packages(items)
+                print_packages(items, as_json)
                 raise SystemExit(0)
             if argv[1] == "info":
                 if len(argv) != 3:
@@ -622,7 +674,15 @@ def run_cli(argv: list[str] | None = None) -> None:
                     )
                     raise SystemExit(1)
                 code, output = run_capture(command, timeout=30)
-                print(output.rstrip())
+                if as_json:
+                    fields = {}
+                    for line in output.splitlines():
+                        key, sep, value = line.partition(" : ")
+                        if sep and key.strip():
+                            fields[key.strip()] = value.strip()
+                    print_json({"id": package, "source": item.source, "fields": fields, "text": output.rstrip()})
+                else:
+                    print(output.rstrip())
                 raise SystemExit(code)
             if argv[1] == "versions":
                 if len(argv) < 3:

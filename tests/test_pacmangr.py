@@ -134,5 +134,32 @@ class OutputTests(unittest.TestCase):
         self.assertIn("cache status|clear", help_text)
 
 
+class JsonOutputTests(unittest.TestCase):
+    def test_parse_update_line(self):
+        update = MODULE.parse_update_line("linux 6.18.1-1 -> 6.18.2-1", "pacman")
+
+        self.assertEqual(
+            update,
+            {"source": "pacman", "name": "linux", "current": "6.18.1-1", "new": "6.18.2-1"},
+        )
+        self.assertIsNone(MODULE.parse_update_line("garbage", "pacman"))
+
+    def test_package_json_uses_stable_names(self):
+        item = MODULE.PackageItem("pacman", "pacman", "kitty", "kitty", "1-1", "term", "extra", True)
+
+        data = MODULE.package_json(item)
+
+        self.assertEqual(data["id"], "kitty")
+        self.assertTrue(data["installed"])
+        self.assertEqual(data["repo"], "extra")
+
+    def test_usage_lists_json_commands(self):
+        help_text = MODULE.usage()
+
+        self.assertIn("updates", help_text)
+        self.assertIn("orphans", help_text)
+        self.assertIn("--json", help_text)
+
+
 if __name__ == "__main__":
     unittest.main()

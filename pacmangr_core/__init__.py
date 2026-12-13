@@ -25,6 +25,7 @@ from .backends import (
 )
 from .cache import PackageCache
 from .cli import (
+    package_json,
     clear_cache,
     parse_cli_operation,
     print_cache_status,
@@ -96,6 +97,13 @@ from .parsers import (
     parse_pipx_installed,
     parse_snap_installed,
     parse_snap_search,
+)
+from .system import (
+    available_update_lines,
+    available_updates,
+    collect_installed_metadata,
+    orphan_remove_command,
+    parse_update_line,
 )
 from .tui import PkgUI, clip, headless_ui, main, pad
 from .utils import human_size, run_capture, strip_ansi
@@ -212,6 +220,12 @@ __all__ = [
     "search_appimage_catalog",
     "usage",
     "main",
+    "available_update_lines",
+    "available_updates",
+    "collect_installed_metadata",
+    "orphan_remove_command",
+    "parse_update_line",
+    "package_json",
 ]
 
 # These globals can be rebound at runtime by callers (GUI/tests).  Keep a
