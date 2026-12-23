@@ -818,15 +818,17 @@ class SettingsDialog(Gtk.Window):
             label=(
                 "A graphical front-end for the pacmangr package manager toolkit.\n\n"
                 "Package operations run through your system's native tools. "
-                "Themes can follow Heilios/matugen colours or a fixed accent."
+                "Themes can follow Heilios/matugen colours or a fixed accent.\n\n"
+                "Made by HeiDumb and contributors (MIT). "
+                "This copy is the Cindy-Dots fork, which adds --json output."
             ),
             xalign=0,
         )
         note.set_wrap(True)
         box.append(note)
         for label, uri in (
-            ("Project homepage", "https://github.com/hei/pacmangr"),
-            ("Report an issue", "https://github.com/hei/pacmangr/issues"),
+            ("Project homepage", "https://github.com/HeiDumb/pacmangr"),
+            ("Report an issue", "https://github.com/HeiDumb/pacmangr/issues"),
         ):
             link = Gtk.LinkButton.new_with_label(uri, label)
             link.set_halign(Gtk.Align.START)
@@ -848,7 +850,20 @@ class SettingsDialog(Gtk.Window):
         dialog.set_comments(
             "Graphical front-end for the pacmangr package manager toolkit."
         )
-        dialog.set_website("https://github.com/hei/pacmangr")
+        dialog.set_authors(
+            [
+                "HeiDumb https://github.com/HeiDumb",
+                "futurekismo-oss https://github.com/futurekismo-oss",
+                "ProSahil https://github.com/KingSahil",
+            ]
+        )
+        dialog.add_credit_section(
+            "Cindy-Dots fork (--json output)",
+            ["https://github.com/kerimozgurtukenmez/pacmangr"],
+        )
+        dialog.set_copyright("© 2026 HeiDumb")
+        dialog.set_license_type(Gtk.License.MIT_X11)
+        dialog.set_website("https://github.com/HeiDumb/pacmangr")
         dialog.present()
 
     # ------------------------------------------------------------------
